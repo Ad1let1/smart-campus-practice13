@@ -170,8 +170,9 @@ def evaluate_booking(
             is_available=False,
             code="DURATION_EXCEEDED",
             message=(
-                f"Unavailable: Requested duration ({duration} min) exceeds "
-                f"the {MAX_DURATION}-minute maximum."
+                f"Invalid input: Requested duration ({duration} min) exceeds "
+                f"the {MAX_DURATION}-minute maximum. Please choose a duration "
+                f"between 1 and {MAX_DURATION} minutes."
             ),
         )
 
@@ -341,8 +342,9 @@ def evaluate_booking_by_duration(
             is_available=False,
             code="DURATION_EXCEEDED",
             message=(
-                f"Unavailable: Requested duration ({duration} min) exceeds "
-                f"the {MAX_DURATION}-minute maximum."
+                f"Invalid input: Requested duration ({duration} min) exceeds "
+                f"the {MAX_DURATION}-minute maximum. Please choose a duration "
+                f"between 1 and {MAX_DURATION} minutes."
             ),
         )
 

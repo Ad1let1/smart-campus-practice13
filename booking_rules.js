@@ -267,11 +267,13 @@
       return makeResult(
         false,
         "DURATION_EXCEEDED",
-        "Unavailable: Requested duration (" +
+        "Invalid input: Requested duration (" +
           duration +
           " min) exceeds the " +
           MAX_DURATION +
-          "-minute maximum.",
+          "-minute maximum. Please choose a duration between 1 and " +
+          MAX_DURATION +
+          " minutes.",
         start,
         end,
         duration
@@ -449,11 +451,13 @@
       return makeResult(
         false,
         "DURATION_EXCEEDED",
-        "Unavailable: Requested duration (" +
+        "Invalid input: Requested duration (" +
           durationMins +
           " min) exceeds the " +
           MAX_DURATION +
-          "-minute maximum.",
+          "-minute maximum. Please choose a duration between 1 and " +
+          MAX_DURATION +
+          " minutes.",
         startMins,
         null,
         durationMins

@@ -379,6 +379,27 @@ class TestPractice12ScenarioT1ToT8(unittest.TestCase):
         self.assertTrue(res_120.is_available)
         self.assertEqual(res_120.code, "AVAILABLE")
 
+    def test_t10_duration_121_validation_message_regression(self):
+        """Issue #2 regression: 121-minute request returns clear range guidance without mutating data."""
+        snapshot = list(self.existing)
+        expected_msg = (
+            "Invalid input: Requested duration (121 min) exceeds "
+            "the 120-minute maximum. Please choose a duration "
+            "between 1 and 120 minutes."
+        )
+
+        res_by_dur = evaluate_booking_by_duration("15:30", 121, self.now, False, self.existing)
+        self.assertFalse(res_by_dur.is_available)
+        self.assertEqual(res_by_dur.code, "DURATION_EXCEEDED")
+        self.assertEqual(res_by_dur.message, expected_msg)
+
+        res_direct = evaluate_booking(930, 1051, self.now, False, self.existing)
+        self.assertFalse(res_direct.is_available)
+        self.assertEqual(res_direct.code, "DURATION_EXCEEDED")
+        self.assertEqual(res_direct.message, expected_msg)
+
+        self.assertEqual(self.existing, snapshot)
+
     def test_t6_start_time_in_past_validation_error(self):
         """T6 (AC1, AC6): Start time in the past (07:30) or equal to now (08:00) -> validation error."""
         res_past = evaluate_booking_by_duration("07:30", 30, self.now, False, self.existing)
