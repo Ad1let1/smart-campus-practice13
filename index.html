@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'self';" />
+  <title>Smart Campus Room Availability Checker</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #dbeafe;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --ok-border: #86efac;
+      --err-bg: #fee2e2;
+      --err-text: #991b1b;
+      --err-border: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 1rem;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    header.page-header,
+    .panel,
+    .room-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 1rem 1.125rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .eyebrow {
+      margin: 0 0 0.25rem 0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    h1 { margin: 0 0 0.35rem 0; font-size: 1.35rem; line-height: 1.25; }
+    h2 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+    .summary { margin: 0; font-size: 0.875rem; color: var(--muted); }
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-bottom: 0.9rem;
+    }
+    .field label {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .field-hint {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    input[type="time"],
+    input[type="number"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+    }
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.35rem;
+    }
+    .chip-btn,
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip-btn:hover,
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .preset-btn.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      margin-bottom: 1rem;
+    }
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toggle-label input {
+      width: 1.1rem;
+      height: 1.1rem;
+      accent-color: var(--accent);
+    }
+    .state-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+    }
+    .state-open { background: var(--ok-bg); color: var(--ok-text); }
+    .state-blocked { background: var(--err-bg); color: var(--err-text); }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .btn-primary,
+    .btn-secondary {
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      flex: 1 1 160px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .verdict-box {
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-alt);
+      margin-bottom: 0.9rem;
+    }
+    .verdict-box.is-available {
+      background: #f0fdf4;
+      border-color: var(--ok-border);
+    }
+    .verdict-box.is-unavailable {
+      background: #fef2f2;
+      border-color: var(--err-border);
+    }
+    .verdict-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+    .output-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.5rem;
+      margin: 0.6rem 0;
+    }
+    .output-kv {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 0.45rem 0.65rem;
+    }
+    .output-k {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .output-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .slot-list {
+      list-style: none;
+      margin: 0.5rem 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .slot-chip {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .presets-section {
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-soft);
+    }
+    .catalog-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+    .room-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .room-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .room-title { margin: 0; font-size: 1rem; }
+    .room-meta { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+    }
+    .badge-available { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-unavailable { background: var(--err-bg); color: var(--err-text); }
+    .feedback { margin: 0; font-size: 0.9rem; }
+    .equipment, .schedule { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+    @media (min-width: 840px) {
+      body { padding: 1.75rem; }
+      .container { max-width: 1040px; gap: 1.25rem; }
+      .workspace-grid {
+        grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+      }
+      .catalog-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+  <script src="booking_rules.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <p class="eyebrow">Smart Campus · Code-Based Prototype (Fictional Data Only)</p>
+      <h1>Smart Campus Room Availability Checker</h1>
+      <p class="summary">
+        Room: <strong>R-101 · Ada Lovelace Seminar Room · Main Academic Block · Capacity 24</strong> ·
+        Current time (now): <strong>480m (08:00)</strong> ·
+        Static preview slot: <strong>600–660m</strong>
+      </p>
+    </header>
+
+    <section class="workspace-grid" aria-label="Interactive Room Availability Checker">
+      <section class="panel" aria-labelledby="form-heading">
+        <h2 id="form-heading">Check Room R-101 Availability</h2>
+        <form id="checker-form" novalidate>
+          <div class="field">
+            <label for="start-time">Start time (must be after 08:00)</label>
+            <input id="start-time" name="startTime" type="time" value="10:00" required />
+            <p class="field-hint">AC1: Must be strictly after current time 08:00 (24h HH:MM).</p>
+          </div>
+
+          <div class="field">
+            <label for="duration-minutes">Duration (minutes, 1–120)</label>
+            <input id="duration-minutes" name="durationMinutes" type="number" min="1" max="120" step="1" value="60" required />
+            <div class="chip-row" aria-label="Quick duration choices">
+              <button type="button" class="chip-btn" data-duration-chip="30">30 min</button>
+              <button type="button" class="chip-btn" data-duration-chip="60">60 min</button>
+              <button type="button" class="chip-btn" data-duration-chip="90">90 min</button>
+              <button type="button" class="chip-btn" data-duration-chip="120">120 min</button>
+            </div>
+            <p class="field-hint">AC2: Must be greater than 0 and at most 120 minutes.</p>
+          </div>
+
+          <div class="toggle-row">
+            <label class="toggle-label" for="room-blocked">
+              <input id="room-blocked" name="roomBlocked" type="checkbox" />
+              Room blocked (maintenance / closure)
+            </label>
+            <span id="blocked-state-pill" class="state-pill state-open">false (Open)</span>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Check Availability</button>
+            <button type="button" id="reset-btn" class="btn-secondary">Reset</button>
+          </div>
+        </form>
+
+        <div class="presets-section">
+          <p class="field-hint"><strong>Quick Test Presets (T1–T8):</strong></p>
+          <div id="preset-buttons" class="chip-row"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="result-heading">
+        <h2 id="result-heading">Availability Decision &amp; Schedule</h2>
+        <div id="verdict-card" class="verdict-box is-available" role="region" aria-live="polite">
+          <div class="verdict-top">
+            <span id="verdict-badge" class="badge badge-available" role="status">Available</span>
+            <span id="output-window" class="summary">10:00–11:00 (60 min) vs now 08:00</span>
+          </div>
+          <p id="output-message" class="feedback">Available: Slot 10:00–11:00 (60 min) is open for booking.</p>
+          <div class="output-grid">
+            <div class="output-kv">
+              <span class="output-k">is_available (bool)</span>
+              <span id="output-boolean" class="output-v">true</span>
+            </div>
+            <div class="output-kv">
+              <span class="output-k">reason_code</span>
+              <span id="output-code" class="output-v">AVAILABLE</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="summary"><strong>R-101 Existing Bookings (Read-Only):</strong></p>
+          <ul id="r101-schedule-list" class="slot-list">
+            <li class="slot-chip">09:00–10:00</li>
+            <li class="slot-chip">11:00–12:00</li>
+            <li class="slot-chip">14:00–15:30</li>
+          </ul>
+          <p id="immutability-note" class="field-hint">Existing bookings unchanged (3 intervals): 09:00–10:00, 11:00–12:00, 14:00–15:30</p>
+          <p class="equipment"><strong>Equipment:</strong> projector, whiteboard, hdmi</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="catalog-section" aria-labelledby="catalog-heading">
+      <h2 id="catalog-heading">Static Catalog Snapshot (600–660m)</h2>
+      <div class="catalog-grid">
+        <article class="room-card" data-room-id="R-101">
+              <div class="room-header">
+                <div>
+                  <h2 class="room-title">R-101 · Ada Lovelace Seminar Room</h2>
+                  <p class="room-meta">Main Academic Block · Capacity: 24</p>
+                </div>
+                <span class="badge badge-available" role="status">Available</span>
+              </div>
+              <p class="feedback" data-code="AVAILABLE">Available: Slot 10:00–11:00 (60 min) is open for booking.</p>
+              <p class="equipment"><strong>Equipment:</strong> projector, whiteboard, hdmi</p>
+              <p class="schedule"><strong>Existing bookings:</strong> 09:00–10:00, 11:00–12:00, 14:00–15:30</p>
+            </article>
+<article class="room-card" data-room-id="R-204">
+              <div class="room-header">
+                <div>
+                  <h2 class="room-title">R-204 · Alan Turing Lecture Hall</h2>
+                  <p class="room-meta">Main Academic Block · Capacity: 80</p>
+                </div>
+                <span class="badge badge-unavailable" role="status">Unavailable</span>
+              </div>
+              <p class="feedback" data-code="OVERLAP">Unavailable: Requested slot (10:00–11:00) overlaps with existing booking (10:00–12:00).</p>
+              <p class="equipment"><strong>Equipment:</strong> projector, whiteboard, microphone, video_conferencing, hdmi</p>
+              <p class="schedule"><strong>Existing bookings:</strong> 10:00–12:00, 13:00–14:00</p>
+            </article>
+<article class="room-card" data-room-id="R-110">
+              <div class="room-header">
+                <div>
+                  <h2 class="room-title">R-110 · Grace Hopper Collaboration Pod</h2>
+                  <p class="room-meta">Innovation Hub · Capacity: 8</p>
+                </div>
+                <span class="badge badge-available" role="status">Available</span>
+              </div>
+              <p class="feedback" data-code="AVAILABLE">Available: Slot 10:00–11:00 (60 min) is open for booking.</p>
+              <p class="equipment"><strong>Equipment:</strong> whiteboard, smart_tv</p>
+              <p class="schedule"><strong>Existing bookings:</strong> 08:00–09:00</p>
+            </article>
+<article class="room-card" data-room-id="R-302">
+              <div class="room-header">
+                <div>
+                  <h2 class="room-title">R-302 · Margaret Hamilton Robotics Lab</h2>
+                  <p class="room-meta">Innovation Hub · Capacity: 30</p>
+                </div>
+                <span class="badge badge-unavailable" role="status">Unavailable</span>
+              </div>
+              <p class="feedback" data-code="ROOM_BLOCKED">Unavailable: The selected room is currently blocked.</p>
+              <p class="equipment"><strong>Equipment:</strong> projector, whiteboard, robotics_kit, 3d_printer, hdmi</p>
+              <p class="schedule"><strong>Existing bookings:</strong> 10:00–11:00</p>
+            </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
